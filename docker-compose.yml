@@ -1,6 +1,7 @@
 services:
   gateway:
     image: nginx:1.27-alpine
+    stop_grace_period: 30s
     ports:
       - "80:80"
     volumes:
@@ -27,6 +28,7 @@ services:
       REFRESH_TOKEN_DAYS: ${REFRESH_TOKEN_DAYS:-30}
       INTERNAL_API_KEY: ${INTERNAL_API_KEY:-dev-internal-key}
       BROKER_URL: ${BROKER_URL:-amqp://guest:guest@rabbitmq:5672/%2F}
+    stop_grace_period: 30s
     depends_on:
       user-db:
         condition: service_healthy
@@ -46,6 +48,7 @@ services:
       USER_SERVICE_URL: ${USER_SERVICE_URL:-http://user-service:8000}
       NOTIFICATION_SERVICE_URL: ${NOTIFICATION_SERVICE_URL:-http://notification-service:8000}
       BROKER_URL: ${BROKER_URL:-amqp://guest:guest@rabbitmq:5672/%2F}
+    stop_grace_period: 30s
     depends_on:
       main-db:
         condition: service_healthy
@@ -67,6 +70,7 @@ services:
       JWT_ALGORITHM: ${JWT_ALGORITHM:-HS256}
       INTERNAL_API_KEY: ${INTERNAL_API_KEY:-dev-internal-key}
       BROKER_URL: ${BROKER_URL:-amqp://guest:guest@rabbitmq:5672/%2F}
+    stop_grace_period: 30s
     depends_on:
       notification-db:
         condition: service_healthy
@@ -75,6 +79,7 @@ services:
 
   rabbitmq:
     image: rabbitmq:3.13-management-alpine
+    stop_grace_period: 30s
     healthcheck:
       test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
       interval: 5s

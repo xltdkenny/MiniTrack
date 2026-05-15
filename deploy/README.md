@@ -2,6 +2,8 @@
 
 Stack-режим нужен для горизонтального масштабирования и горячих обновлений. В Swarm состояние задается декларативно: меняете `docker-stack.yml`, версию образа или число реплик и снова выполняете deploy. Swarm применяет только отличие конфигурации.
 
+Сервисы получают SIGTERM при обновлении/остановке. В образах задан `STOPSIGNAL SIGTERM`, в stack задан `stop_grace_period: 30s`.
+
 ## Локальный single-node Swarm
 
 ```powershell
@@ -40,4 +42,3 @@ docker service logs minitrack_main-service
 ```powershell
 docker stack rm minitrack
 ```
-

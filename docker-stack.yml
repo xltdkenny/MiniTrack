@@ -1,6 +1,7 @@
 services:
   gateway:
     image: ${GATEWAY_IMAGE:-minitrack-gateway}:${MINITRACK_VERSION:-latest}
+    stop_grace_period: 30s
     ports:
       - target: 80
         published: 80
@@ -24,6 +25,7 @@ services:
 
   user-service:
     image: ${USER_SERVICE_IMAGE:-minitrack-user-service}:${MINITRACK_VERSION:-latest}
+    stop_grace_period: 30s
     environment:
       SERVICE_NAME: user-service
       DATABASE_URL: postgresql+psycopg://postgres:${POSTGRES_PASSWORD:-postgres}@user-db:5432/${USER_DB_NAME:-user_db}
@@ -54,6 +56,7 @@ services:
 
   main-service:
     image: ${MAIN_SERVICE_IMAGE:-minitrack-main-service}:${MINITRACK_VERSION:-latest}
+    stop_grace_period: 30s
     environment:
       SERVICE_NAME: main-service
       DATABASE_URL: postgresql+psycopg://postgres:${POSTGRES_PASSWORD:-postgres}@main-db:5432/${MAIN_DB_NAME:-main_db}
@@ -84,6 +87,7 @@ services:
 
   notification-service:
     image: ${NOTIFICATION_SERVICE_IMAGE:-minitrack-notification-service}:${MINITRACK_VERSION:-latest}
+    stop_grace_period: 30s
     environment:
       SERVICE_NAME: notification-service
       DATABASE_URL: postgresql+psycopg://postgres:${POSTGRES_PASSWORD:-postgres}@notification-db:5432/${NOTIFICATION_DB_NAME:-notification_db}
@@ -112,6 +116,7 @@ services:
 
   rabbitmq:
     image: rabbitmq:3.13-management-alpine
+    stop_grace_period: 30s
     networks:
       - minitrack-net
     volumes:
@@ -131,6 +136,7 @@ services:
 
   user-db:
     image: postgres:15-alpine
+    stop_grace_period: 30s
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
@@ -154,6 +160,7 @@ services:
 
   main-db:
     image: postgres:15-alpine
+    stop_grace_period: 30s
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
@@ -177,6 +184,7 @@ services:
 
   notification-db:
     image: postgres:15-alpine
+    stop_grace_period: 30s
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
@@ -208,4 +216,3 @@ volumes:
   main-db-data:
   notification-db-data:
   rabbitmq-data:
-
