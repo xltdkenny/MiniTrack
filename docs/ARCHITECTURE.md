@@ -1,53 +1,52 @@
-# MiniTrack architecture notes
+# Заметки об архитектуре MiniTrack
 
-## Microservice boundaries
+## Границы микросервисов
 
-MiniTrack is split into independently deployable services:
+MiniTrack разделён на независимо разворачиваемые сервисы:
 
-- `user-service` owns users, roles, guest links, JWT creation and RBAC permission embedding.
-- `main-service` owns departments, boards, columns, tasks, comments and attachments.
-- `notification-service` owns notifications.
+- `user-service` отвечает за пользователей, роли, гостевые ссылки, создание JWT и встраивание разрешений RBAC.
+- `main-service` отвечает за отделы, доски, колонки, задачи, комментарии и вложения.
+- `notification-service` отвечает за уведомления.
 
-Each service has its own PostgreSQL database. Services do not share tables and do not reach into each other's database.
+У каждого сервиса собственная база данных PostgreSQL. Сервисы не делят таблицы и не обращаются напрямую к базам данных друг друга.
 
-## Broker
+## Брокер
 
-RabbitMQ is the asynchronous integration layer. `main-service` publishes notification events to durable queue `notification.events`. `notification-service` consumes the queue and stores notifications in `notification-db`.
+RabbitMQ — это слой асинхронной интеграции. `main-service` публикует события уведомлений в устойчивую (durable) очередь `notification.events`. `notification-service` читает очередь и сохраняет уведомления в `notification-db`.
 
-This removes a direct runtime dependency from task/comment workflows to `notification-service`. Multiple notification-service replicas can consume the same queue safely: RabbitMQ distributes messages between replicas.
+Это устраняет прямую runtime-зависимость рабочих процессов задач и комментариев от `notification-service`. Несколько реплик notification-service могут безопасно читать одну и ту же очередь: RabbitMQ распределяет сообщения между репликами.
 
-## Horizontal scaling
+## Горизонтальное масштабирование
 
-The business services are stateless. State is outside service containers:
+Бизнес-сервисы не хранят состояния (stateless). Состояние вынесено за пределы контейнеров сервисов:
 
-- persistent state: PostgreSQL volumes
-- integration state: RabbitMQ queue
-- user auth state: JWT
-- frontend state: browser storage
+- постоянное состояние: тома PostgreSQL
+- интеграционное состояние: очередь RabbitMQ
+- состояние аутентификации пользователя: JWT
+- состояние фронтенда: хранилище браузера
 
-Docker Swarm uses service DNS/VIP load balancing. Containers are addressed by service name, not by fixed container names or host ports.
+Docker Swarm использует DNS/VIP балансировку нагрузки сервисов. Обращение к контейнерам идёт по имени сервиса, а не по фиксированным именам контейнеров или портам хоста.
 
-Default stack replicas:
+Реплики стека по умолчанию:
 
 - `gateway`: 2
 - `user-service`: 2
 - `main-service`: 3
 - `notification-service`: 2
-- databases and RabbitMQ: 1 each
+- базы данных и RabbitMQ: по 1
 
-## Hot updates
+## Горячие обновления
 
-`docker-stack.yml` defines `deploy.update_config` and `rollback_config` for replicated services:
+`docker-stack.yml` задаёт `deploy.update_config` и `rollback_config` для реплицируемых сервисов:
 
-- one replica is updated at a time
-- `start-first` is used for business services and gateway
-- failed updates roll back automatically
+- реплики обновляются по одной
+- для бизнес-сервисов и gateway используется `start-first`
+- неудачные обновления откатываются автоматически
 
-Changing an image tag or replica count and running `docker stack deploy` again is enough. Swarm compares the desired configuration with the current state and applies only the difference.
+Достаточно изменить тег образа или количество реплик и снова запустить `docker stack deploy`. Swarm сравнивает желаемую конфигурацию с текущим состоянием и применяет только разницу.
 
-## SIGTERM and graceful shutdown
+## SIGTERM и корректное завершение работы
 
-Docker images declare `STOPSIGNAL SIGTERM`, and compose/stack files set `stop_grace_period: 30s`.
+Docker-образы объявляют `STOPSIGNAL SIGTERM`, а файлы compose/stack задают `stop_grace_period: 30s`.
 
-Uvicorn receives SIGTERM and runs FastAPI lifespan shutdown. `notification-service` stops its RabbitMQ consumer in lifespan shutdown, closes the broker connection and waits for the consumer thread to finish.
-
+Uvicorn получает SIGTERM и запускает lifespan-завершение FastAPI. В рамках lifespan-завершения `notification-service` останавливает своего RabbitMQ-консьюмера, закрывает соединение с брокером и дожидается завершения потока консьюмера.
