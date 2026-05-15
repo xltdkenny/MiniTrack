@@ -101,6 +101,8 @@ services:
     ports:
       - "5672:5672"
       - "15672:15672"
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
     healthcheck:
       test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
       interval: 5s
@@ -159,3 +161,4 @@ volumes:
   user-db-data:
   main-db-data:
   notification-db-data:
+  rabbitmq-data:
