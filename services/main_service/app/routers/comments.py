@@ -4,10 +4,9 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from minitrack_common.auth import CurrentUser, get_current_user, require_permission
-from minitrack_common.config import get_settings
+from minitrack_common.broker import publish_notification_event
 from minitrack_common.db import get_db
 from minitrack_common.permissions import Permission
-from minitrack_common.service_client import request_internal
 
 from ..models import Comment, Task
 from ..schemas import CommentCreate, CommentRead, CommentUpdate
@@ -31,10 +30,8 @@ async def create_comment(
     db.refresh(comment)
     target_user_id = task.assignee_id or task.owner_id
     if target_user_id is not None:
-        await request_internal(
-            "POST",
-            f"{get_settings().notification_service_url}/notifications/",
-            json={"event_type": "comment_created", "user_id": target_user_id, "text": f"New comment on task: {task.name}"},
+        publish_notification_event(
+            {"event_type": "comment_created", "user_id": target_user_id, "text": f"New comment on task: {task.name}"}
         )
     return comment
 

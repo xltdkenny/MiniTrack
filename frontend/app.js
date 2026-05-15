@@ -121,7 +121,6 @@ function renderLogin(error = "") {
     <section class="login-page">
       <div class="login-panel">
         <div class="brand-row">
-          <div class="brand-mark">M</div>
           <div>
             <h1 class="brand-title">MiniTrack</h1>
             <p class="brand-subtitle">Рабочее пространство команды</p>

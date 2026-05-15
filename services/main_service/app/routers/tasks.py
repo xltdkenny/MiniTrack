@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 from sqlalchemy.orm import Session
 
 from minitrack_common.auth import CurrentUser, get_current_user, require_permission
+from minitrack_common.broker import publish_notification_event
 from minitrack_common.config import get_settings
 from minitrack_common.db import get_db
 from minitrack_common.permissions import Permission
@@ -26,11 +27,7 @@ router = APIRouter(prefix="/tasks", tags=["tasks"])
 async def notify(user_id: int | None, event_type: str, text: str) -> None:
     if user_id is None:
         return
-    await request_internal(
-        "POST",
-        f"{get_settings().notification_service_url}/notifications/",
-        json={"event_type": event_type, "user_id": user_id, "text": text},
-    )
+    publish_notification_event({"event_type": event_type, "user_id": user_id, "text": text})
 
 
 async def ensure_assignee_belongs_to_department(db: Session, assignee_id: int | None, column_id: int) -> None:

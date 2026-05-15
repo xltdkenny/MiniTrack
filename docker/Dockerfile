@@ -14,5 +14,5 @@ COPY services/shared /app/services/shared
 COPY services/${SERVICE_DIR} /app/services/${SERVICE_DIR}
 
 WORKDIR /app/services/${SERVICE_DIR}
+STOPSIGNAL SIGTERM
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
-

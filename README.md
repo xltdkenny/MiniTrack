@@ -40,6 +40,18 @@ cp .env.example .env
 docker compose up --build -d
 ```
 
+## Docker Swarm / Stack
+
+Для проверки горизонтального масштабирования и горячих обновлений добавлен `docker-stack.yml`.
+
+```powershell
+docker swarm init
+.\deploy\build-images.ps1 -Version latest
+docker stack deploy --resolve-image never -c docker-stack.yml minitrack
+```
+
+Подробности: [deploy/README.md](deploy/README.md) и [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
 Rolling update одного сервиса:
 
 ```bash
