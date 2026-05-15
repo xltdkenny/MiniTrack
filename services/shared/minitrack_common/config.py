@@ -15,6 +15,7 @@ class Settings(BaseSettings):
     internal_api_key: str = "dev-internal-key"
     user_service_url: str = "http://user-service:8000"
     notification_service_url: str = "http://notification-service:8000"
+    broker_url: str = "amqp://guest:guest@rabbitmq:5672/%2F"
 
 
 @lru_cache

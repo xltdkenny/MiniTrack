@@ -10,6 +10,7 @@ services:
       - user-service
       - main-service
       - notification-service
+      - rabbitmq
 
   user-service:
     build:
@@ -31,6 +32,7 @@ services:
       ACCESS_TOKEN_MINUTES: ${ACCESS_TOKEN_MINUTES:-60}
       REFRESH_TOKEN_DAYS: ${REFRESH_TOKEN_DAYS:-30}
       INTERNAL_API_KEY: ${INTERNAL_API_KEY:-dev-internal-key}
+      BROKER_URL: ${BROKER_URL:-amqp://guest:guest@rabbitmq:5672/%2F}
     depends_on:
       user-db:
         condition: service_healthy
@@ -55,13 +57,14 @@ services:
       INTERNAL_API_KEY: ${INTERNAL_API_KEY:-dev-internal-key}
       USER_SERVICE_URL: ${USER_SERVICE_URL:-http://user-service:8000}
       NOTIFICATION_SERVICE_URL: ${NOTIFICATION_SERVICE_URL:-http://notification-service:8000}
+      BROKER_URL: ${BROKER_URL:-amqp://guest:guest@rabbitmq:5672/%2F}
     depends_on:
       main-db:
         condition: service_healthy
       user-service:
         condition: service_started
-      notification-service:
-        condition: service_started
+      rabbitmq:
+        condition: service_healthy
 
   notification-service:
     build:
@@ -81,9 +84,23 @@ services:
       JWT_SECRET: ${JWT_SECRET:-change-me-in-production}
       JWT_ALGORITHM: ${JWT_ALGORITHM:-HS256}
       INTERNAL_API_KEY: ${INTERNAL_API_KEY:-dev-internal-key}
+      BROKER_URL: ${BROKER_URL:-amqp://guest:guest@rabbitmq:5672/%2F}
     depends_on:
       notification-db:
         condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
 
   user-db:
     image: postgres:15-alpine
